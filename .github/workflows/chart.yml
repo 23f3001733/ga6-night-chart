@@ -1,0 +1,28 @@
+name: night-chart
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read chart
+        env:
+          GA6_CHART_LINK: ${{ secrets.GA6_CHART_LINK }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python fetch.py
+      - name: Save and show link
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add report.json README.md extract.txt || true
+          if ! git diff --cached --quiet; then
+            git commit -m "Night chart report"
+            git push
+            SHA=$(git rev-parse HEAD)
+            echo "https://github.com/${{ github.repository }}/blob/$SHA/report.json" >> $GITHUB_STEP_SUMMARY
+          fi
